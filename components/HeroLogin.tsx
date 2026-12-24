@@ -16,8 +16,9 @@
  *   系统开了「减少动态效果」时上面三层仍然保留（产品主视觉，否则只剩静帧）。
  *
  * 背景音乐：短片自带配乐（已做首尾交叉淡化循环）。浏览器不允许「带声音自动播放」，
- * 所以默认静音、画面照播；页首左下角（手机在画作右侧）有一枚不抢眼的小开关，
- * 点一下即开声，选择记在本地 —— 下次进来若浏览器放行就直接带声播。
+ * 所以首屏先静音播画面；**用户第一次点击页面任意位置（或按键）时自动开声**；
+ * 页首左下角（手机在画作右侧）的小开关可随时开 / 静音 —— 一旦明确点了静音，
+ * 这个选择记在本地，之后进页面或点页面都不会再自动响，直到再点开关。
  *
  * 登录卡就是 AuthForm（与 /login、/register 同一份代码）。
  * 「免费开始对句」不再直接放行：未登录时滚到登录卡、抖一下并聚焦邮箱框，
@@ -72,94 +73,138 @@ export default function HeroLogin() {
   const [nudge, setNudge] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  /** 音乐开关的即时状态（事件回调里读 state 会拿到旧值，用 ref 同步一份） */
+  const soundOnRef = useRef(false);
+  /** 用户明确点了静音：之后进页面、点页面都不再自动开声，只有再点开关才开 */
+  const soundOffByUserRef = useRef(false);
+  /** 还等着在「第一次点击 / 按键」时自动开声 */
+  const autoSoundArmedRef = useRef(true);
 
   // 自动播放兜底：muted / playsInline 直接写到 DOM 属性上；被浏览器拦下、切后台回来、
   // 或用户首次点击 / 按键时都再试一次 play()，保证电脑端进来就能看到画在动。
+  // 背景音乐：浏览器禁「带声自动播放」，所以首屏先静音播画面；用户第一次点击页面
+  // 任意位置（或按键）时自动开声 —— 除非上次已明确点了静音。
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
     v.muted = true;
     v.defaultMuted = true;
     v.playsInline = true;
+
+    const applySound = (on: boolean) => {
+      soundOnRef.current = on;
+      setSoundOn(on);
+    };
+    const savePref = (val: "1" | "0") => {
+      try {
+        window.localStorage.setItem(SOUND_KEY, val);
+      } catch {
+        /* 隐私模式下 localStorage 可能不可写，忽略 */
+      }
+    };
     const tryPlay = () => {
       if (document.hidden) return;
       const p = v.play();
       if (p && typeof p.catch === "function") p.catch(() => {});
     };
+    /** 开声：成功则同步状态（需要时记偏好）；被拦则退回静音继续播 */
+    const turnOn = (persist: boolean) => {
+      v.muted = false;
+      v.volume = 1;
+      const ok = () => {
+        applySound(true);
+        if (persist) savePref("1");
+      };
+      const fail = () => {
+        v.muted = true;
+        applySound(false);
+        tryPlay();
+      };
+      const p = v.play();
+      if (p && typeof p.then === "function") p.then(ok).catch(fail);
+      else ok();
+    };
     const onVisible = () => {
       if (!document.hidden) tryPlay();
     };
-    tryPlay();
-    // 上次开过音乐：先试着直接带声播；浏览器若拦截（没有用户手势），退回静音继续播
-    let saved = false;
+
+    let saved: string | null = null;
     try {
-      saved = window.localStorage.getItem(SOUND_KEY) === "1";
+      saved = window.localStorage.getItem(SOUND_KEY);
     } catch {
-      /* 隐私模式下 localStorage 可能不可读，忽略 */
+      /* 忽略 */
     }
-    if (saved) {
-      v.muted = false;
-      const p = v.play();
-      if (p && typeof p.then === "function") {
-        p.then(() => setSoundOn(true)).catch(() => {
-          v.muted = true;
-          setSoundOn(false);
-          tryPlay();
-        });
-      }
+    if (saved === "0") {
+      soundOffByUserRef.current = true;
+      autoSoundArmedRef.current = false;
+    } else if (saved === "1") {
+      // 上次是开着的：先试着直接带声播（个别环境允许）；被拦则安静退回静音，等首次手势
+      turnOn(false);
     }
+
+    // 第一次点击 / 触摸 / 按键（点音乐开关本身除外，那由按钮自己处理）→ 自动开声
+    const onFirstGesture = (e: Event) => {
+      tryPlay();
+      if (!autoSoundArmedRef.current || soundOffByUserRef.current || soundOnRef.current) return;
+      const target = e.target;
+      if (target instanceof Element && target.closest(".hero-sound")) return;
+      autoSoundArmedRef.current = false;
+      turnOn(true);
+    };
+
+    tryPlay();
     v.addEventListener("loadeddata", tryPlay);
     v.addEventListener("canplay", tryPlay);
     document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("pointerdown", tryPlay, { passive: true });
-    window.addEventListener("touchstart", tryPlay, { passive: true });
-    window.addEventListener("keydown", tryPlay);
+    window.addEventListener("pointerdown", onFirstGesture, { passive: true });
+    window.addEventListener("touchstart", onFirstGesture, { passive: true });
+    window.addEventListener("keydown", onFirstGesture);
     return () => {
       v.removeEventListener("loadeddata", tryPlay);
       v.removeEventListener("canplay", tryPlay);
       document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("pointerdown", tryPlay);
-      window.removeEventListener("touchstart", tryPlay);
-      window.removeEventListener("keydown", tryPlay);
+      window.removeEventListener("pointerdown", onFirstGesture);
+      window.removeEventListener("touchstart", onFirstGesture);
+      window.removeEventListener("keydown", onFirstGesture);
     };
   }, []);
 
-  /** 背景音乐开关：点一下开声 / 静音，偏好记在本地 */
+  /** 背景音乐开关：点一下开声 / 静音，并把选择记在本地（明确关掉后不再自动开声） */
   function toggleSound() {
     const v = videoRef.current;
     if (!v) return;
-    let store = "0";
-    if (soundOn) {
-      v.muted = true;
-      setSoundOn(false);
-    } else {
-      v.muted = false;
-      v.volume = 1;
-      const p = v.play();
-      const ok = () => {
-        setSoundOn(true);
-        store = "1";
-        try {
-          window.localStorage.setItem(SOUND_KEY, store);
-        } catch {
-          /* 忽略 */
-        }
-      };
-      if (p && typeof p.then === "function") {
-        p.then(ok).catch(() => {
-          v.muted = true;
-          setSoundOn(false);
-        });
-        return;
+    const savePref = (val: "1" | "0") => {
+      try {
+        window.localStorage.setItem(SOUND_KEY, val);
+      } catch {
+        /* 忽略 */
       }
-      ok();
+    };
+    autoSoundArmedRef.current = false;
+    if (soundOnRef.current) {
+      v.muted = true;
+      soundOnRef.current = false;
+      setSoundOn(false);
+      soundOffByUserRef.current = true;
+      savePref("0");
       return;
     }
-    try {
-      window.localStorage.setItem(SOUND_KEY, store);
-    } catch {
-      /* 忽略 */
-    }
+    soundOffByUserRef.current = false;
+    v.muted = false;
+    v.volume = 1;
+    const ok = () => {
+      soundOnRef.current = true;
+      setSoundOn(true);
+      savePref("1");
+    };
+    const fail = () => {
+      v.muted = true;
+      soundOnRef.current = false;
+      setSoundOn(false);
+    };
+    const p = v.play();
+    if (p && typeof p.then === "function") p.then(ok).catch(fail);
+    else ok();
   }
 
   useEffect(() => {
