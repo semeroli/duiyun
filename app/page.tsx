@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import GuestCta from "@/components/GuestCta";
+import LoginCta from "@/components/LoginCta";
 import HeroLogin from "@/components/HeroLogin";
 import LatestPosts from "@/components/LatestPosts";
 import SiteBackground from "@/components/SiteBackground";
@@ -13,8 +13,9 @@ import SiteHeader from "@/components/SiteHeader";
  *       照设计稿做成一屏；右上角不再有单独的「登录 / 注册」按钮。
  * 下面依次：真实效果示范 → 能力 → 体裁 → 数据 → 博客 → 常见问题 → 收尾入口。
  *
- * 进工作台的两条路：① 在页首登录卡登录 / 注册；② 点页首或收尾的「免费开始对句」
- * （免注册，写一张 7 天有效的本地通行证）。其余入口未登录会被 StudioGate 送回页首。
+ * 进工作台只有一条路：在页首登录卡（或 /login、/register）注册并登录。
+ * 未登录点页首或收尾的「免费开始对句」、点顶栏「对联工作台」，都会回到页首登录卡并提示；
+ * 直接敲 /studio 也会被 StudioGate 送回首页。
  *
  * 这个页面**刻意做成纯静态**（不读数据库）：
  *   ① 首页是被人和搜索引擎打得最多的一页，静态 = 快 = 收录好；
@@ -25,7 +26,7 @@ import SiteHeader from "@/components/SiteHeader";
 export const metadata: Metadata = {
   title: "对韵 · 智能对联生成器｜写好一句上联，剩下的交给对韵",
   description:
-    "输入上联，为你对出下联，并从平仄、词性、意境、典故四个维度逐层解析。点「免费开始对句」免注册即可进入工作台，登录后收藏与历史云端同步。内置名联与对仗词表，是创作工具，也是讲对联的教具。",
+    "输入上联，为你对出下联，并从平仄、词性、意境、典故四个维度逐层解析。注册登录后即可进入工作台，收藏与历史云端同步。内置名联与对仗词表，是创作工具，也是讲对联的教具。",
   alternates: { canonical: "/" },
 };
 
@@ -59,13 +60,13 @@ const STATS = [
   { n: "89", unit: "副", label: "逐条校对的名联" },
   { n: "178", unit: "句", label: "可集句的句库" },
   { n: "1555", unit: "条", label: "对仗词表" },
-  { n: "0", unit: "门槛", label: "不登录也能用" },
+  { n: "4", unit: "维", label: "逐层拆解" },
 ];
 
 const FAQ = [
   {
     q: "要注册才能用吗？",
-    a: "不用注册。在首页点「免费开始对句」，或登录卡底部的「先不登录，直接用」，就能进工作台，工具功能全部开放。注册登录只多两件事：收藏与生成历史存到云端（换设备还在），以及能在博客文章下面留言。",
+    a: "是的，工作台需要注册并登录后才能进入。在页首登录卡点「去注册」一分钟就能建号，注册完自动进入工作台；也可以直接点「免费开始对句」，页面会带你回到登录卡。登录后收藏与生成历史会同步到云端（换设备还在），还能在博客文章下面留言。",
   },
   {
     q: "为什么有时候给的是现成句子，有时候是 AI 写的？",
@@ -77,7 +78,7 @@ const FAQ = [
   },
   {
     q: "收藏会丢吗？",
-    a: "不登录时收藏存在你自己的浏览器里，换设备看不到、清浏览器数据会丢。登录之后才会同步到云端，两边都留一份。",
+    a: "登录后收藏与生成历史会同步到云端，换设备、清浏览器数据都还在；浏览器本地也留一份，断网时照样能翻。",
   },
 ];
 
@@ -227,11 +228,11 @@ export default function LandingPage() {
                   临屏对句，落笔成联
                 </h2>
                 <p className="mx-auto mt-3 max-w-xl text-[13px] leading-[1.9] text-inkSoft">
-                  不用注册，不用装东西。写下你的上联，看看能对出什么。
+                  注册登录即可使用，不用装任何东西。写下你的上联，看看能对出什么。
                 </p>
-                <GuestCta className="group mt-6 inline-flex h-12 items-center justify-center gap-2 rounded-md border border-transparent bg-cinnabar px-7 font-song text-base tracking-wider text-white shadow-seal transition-all hover:brightness-110 hover:shadow-lift active:translate-y-[1px]">
+                <LoginCta className="group mt-6 inline-flex h-12 items-center justify-center gap-2 rounded-md border border-transparent bg-cinnabar px-7 font-song text-base tracking-wider text-white shadow-seal transition-all hover:brightness-110 hover:shadow-lift active:translate-y-[1px]">
                   免费开始对句
-                </GuestCta>
+                </LoginCta>
               </div>
             </div>
           </section>

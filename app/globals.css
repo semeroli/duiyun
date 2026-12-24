@@ -243,6 +243,35 @@
     }
   }
 
+  /* ── 页首动效：镜头缓移 + 流雾（视频自身是水墨短片，这两层叠在上面）── */
+  @keyframes hero-drift {
+    0%   { transform: scale(1.06) translate3d(0, 0, 0); }
+    50%  { transform: scale(1.12) translate3d(-1.6%, -1%, 0); }
+    100% { transform: scale(1.06) translate3d(0, 0, 0); }
+  }
+  @keyframes hero-mist-a {
+    0%   { transform: translate3d(-4%, 0, 0) scale(1); opacity: 0.5; }
+    50%  { transform: translate3d(7%, -6%, 0) scale(1.12); opacity: 0.85; }
+    100% { transform: translate3d(-4%, 0, 0) scale(1); opacity: 0.5; }
+  }
+  @keyframes hero-mist-b {
+    0%   { transform: translate3d(5%, 3%, 0) scale(1.08); opacity: 0.4; }
+    50%  { transform: translate3d(-7%, -3%, 0) scale(1); opacity: 0.72; }
+    100% { transform: translate3d(5%, 3%, 0) scale(1.08); opacity: 0.4; }
+  }
+  .hero-art-video {
+    transform-origin: 36% 58%;
+    animation: hero-drift 26s ease-in-out infinite;
+    will-change: transform;
+  }
+  .hero-mist-a { animation: hero-mist-a 18s ease-in-out infinite; will-change: transform, opacity; }
+  .hero-mist-b { animation: hero-mist-b 24s ease-in-out infinite; will-change: transform, opacity; }
+
+  /* 窄屏落地页顶栏在画作上：给文字一圈纸色柔光，压住背后深色柳条 */
+  .hero-nav-ink {
+    text-shadow: 0 0 2px var(--bg), 0 0 8px var(--bg), 0 1px 0 var(--bg), 0 -1px 0 var(--bg);
+  }
+
   /* ── 页首四维小标签 ─────────────────────────────────── */
   .hero-chip {
     display: inline-flex;
@@ -466,10 +495,14 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
-  /* 页首动图停播，改看同帧的静态海报 */
-  .hero-art-video {
-    display: none;
-  }
+  /* 页首是产品主视觉（用户明确要求电脑端也要看到水墨在动）。
+     本机 Windows 常关闭「显示动画」，浏览器就会上报 reduce；这里只豁免页首这几层，
+     其余全局动效仍按减少动效关闭。 */
+  .hero-art-mask .hero-art-video { animation: hero-drift 26s ease-in-out infinite !important; }
+  .hero-art-mask .animate-breathe { animation: breathe 7s ease-in-out infinite !important; }
+  .hero-art-mask .animate-leaf-fall { animation: leaf-fall var(--leaf-duration, 15s) linear infinite !important; }
+  .hero-mist-a { animation: hero-mist-a 18s ease-in-out infinite !important; }
+  .hero-mist-b { animation: hero-mist-b 24s ease-in-out infinite !important; }
 }
 
 /* 打印：只留正文，方便老师直接打印讲解稿 */

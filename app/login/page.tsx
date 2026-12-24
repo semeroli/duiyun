@@ -5,7 +5,7 @@ import SiteHeader from "@/components/SiteHeader";
 
 export const metadata: Metadata = {
   title: "登录 · 对韵",
-  description: "登录对韵，把收藏与生成历史存到云端；首页点「免费开始对句」也可免注册直接使用。",
+  description: "登录对韵账号，进入对联工作台；收藏与生成历史同步到云端。",
   robots: { index: false },
 };
 

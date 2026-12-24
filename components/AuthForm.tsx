@@ -12,14 +12,13 @@
  *   - 密码框一律 `autoComplete` 标对，密码管理器才能正确识别登录/新密码。
  *   - 提交中禁用按钮并显示进度，避免连点造成重复注册。
  *   - `?next=` 在提交时才从 window.location 读，避免 useSearchParams 逼页面套 Suspense。
- *   - 「先不登录，直接用」= 写通行证进工作台（免注册底线），不拦人。
+ *   - 工作台必须登录后才能进（2026-12 起不再提供免登录入口）。
  */
 
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { grantGuestPass } from "@/lib/guestPass";
 import { useAuth } from "./AuthProvider";
 import { ArrowRightIcon, EyeIcon, EyeOffIcon, LockIcon, UserIcon } from "./icons";
 
@@ -60,11 +59,6 @@ export default function AuthForm({
     const dest = next && next.startsWith("/") && !next.startsWith("//") ? next : "/studio";
     router.push(dest);
     router.refresh();
-  }
-
-  function startGuest() {
-    grantGuestPass();
-    router.push("/studio");
   }
 
   return (
@@ -211,15 +205,6 @@ export default function AuthForm({
             {isLogin ? "去注册" : "去登录"}
           </Link>
         </p>
-
-        <button
-          type="button"
-          onClick={startGuest}
-          className="mx-auto mt-3.5 flex items-center gap-1.5 rounded-md px-2 py-1 text-[13px] tracking-[.04em] text-inkFaint transition-colors hover:text-cinnabar"
-        >
-          先不登录，直接用
-          <ArrowRightIcon className="h-3.5 w-3.5" />
-        </button>
       </div>
     </motion.div>
   );

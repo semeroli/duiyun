@@ -7,20 +7,23 @@
  * → 右侧「欢迎登录」卡片。宽屏一屏装下；窄屏依次堆叠（画作收成页首一条，
  * 文案在下，登录卡在最下面）。
  *
- * 动画分两层，都是「可关」的：
+ * 动画分三层：
  *   ① 主背景——一段 4 秒无缝循环的水墨短片（public/hero/duiyun-hero.mp4，
- *      1600×900，约 0.75 MB，首尾交叉淡化所以看不出接缝）；
- *      系统开了「减少动态效果」时停播，只留同帧海报。
- *   ② CSS 微动效——暖光呼吸 + 几片柳叶飘落，压在画作左侧，不挡字。
+ *      1600×900，约 0.75 MB，首尾交叉淡化所以看不出接缝）；始终播放，
+ *      被浏览器自动播放策略拦下时在首次交互 / 回到前台时重试。
+ *   ② 镜头与流雾——视频层极慢地推拉平移，两团淡雾在亭台水面间漂移。
+ *   ③ CSS 微动效——暖光呼吸 + 几片柳叶飘落，压在画作左侧，不挡字。
+ *   系统开了「减少动态效果」时上面三层仍然保留（产品主视觉，否则只剩静帧）。
  *
- * 登录卡就是 AuthForm（与 /login、/register 同一份代码），
- * 底部「先不登录，直接用」写通行证后进工作台，保留免注册底线。
+ * 登录卡就是 AuthForm（与 /login、/register 同一份代码）。
+ * 「免费开始对句」不再直接放行：未登录时滚到登录卡、抖一下并聚焦邮箱框，
+ * 必须登录或注册后才进得了工作台。
  */
 
 import { motion, useReducedMotion, type Variants } from "framer-motion";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import AuthForm from "./AuthForm";
-import GuestCta from "./GuestCta";
+import LoginCta from "./LoginCta";
 
 const CHIPS = ["平仄", "词性", "意境", "典故"];
 
@@ -45,7 +48,7 @@ const rise: Variants = {
   show: { opacity: 1, y: 0, transition: { duration: 0.65, ease: EASE } },
 };
 
-const GATE_NOTICE = "请先登录，或点「免费开始对句」直接进入工作台";
+const GATE_NOTICE = "请先登录或注册，再进入工作台";
 
 /** 竖排题句：墨色略淡，带一圈纸色柔光，压在柳条上也认得出字 */
 const COUPLET_INK: CSSProperties = {
@@ -59,6 +62,40 @@ export default function HeroLogin() {
   const reduce = useReducedMotion();
   const [notice, setNotice] = useState("");
   const [nudge, setNudge] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  // 自动播放兜底：muted / playsInline 直接写到 DOM 属性上；被浏览器拦下、切后台回来、
+  // 或用户首次点击 / 按键时都再试一次 play()，保证电脑端进来就能看到画在动。
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.muted = true;
+    v.defaultMuted = true;
+    v.playsInline = true;
+    const tryPlay = () => {
+      if (document.hidden) return;
+      const p = v.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    };
+    const onVisible = () => {
+      if (!document.hidden) tryPlay();
+    };
+    tryPlay();
+    v.addEventListener("loadeddata", tryPlay);
+    v.addEventListener("canplay", tryPlay);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pointerdown", tryPlay, { passive: true });
+    window.addEventListener("touchstart", tryPlay, { passive: true });
+    window.addEventListener("keydown", tryPlay);
+    return () => {
+      v.removeEventListener("loadeddata", tryPlay);
+      v.removeEventListener("canplay", tryPlay);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pointerdown", tryPlay);
+      window.removeEventListener("touchstart", tryPlay);
+      window.removeEventListener("keydown", tryPlay);
+    };
+  }, []);
 
   useEffect(() => {
     // 从 /studio 被闸门送回来时带 ?gate=studio：给一句解释，顺手把参数从地址栏擦掉
@@ -72,17 +109,25 @@ export default function HeroLogin() {
 
   useEffect(() => {
     let timer: number | undefined;
+    let focusTimer: number | undefined;
+    // 未登录点了「对联工作台 / 免费开始对句」：滚到登录卡、轻晃一下、提示并把光标放进邮箱框
     const onNeed = () => {
       setNotice(GATE_NOTICE);
       setNudge(true);
       window.clearTimeout(timer);
+      window.clearTimeout(focusTimer);
       timer = window.setTimeout(() => setNudge(false), 720);
-      document.getElementById("login")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      const box = document.getElementById("login");
+      box?.scrollIntoView({ behavior: "smooth", block: "center" });
+      focusTimer = window.setTimeout(() => {
+        box?.querySelector<HTMLInputElement>('input[type="email"]')?.focus({ preventScroll: true });
+      }, 460);
     };
     window.addEventListener("duiyun:need-login", onNeed);
     return () => {
       window.removeEventListener("duiyun:need-login", onNeed);
       window.clearTimeout(timer);
+      window.clearTimeout(focusTimer);
     };
   }, []);
 
@@ -107,6 +152,7 @@ export default function HeroLogin() {
             className="hero-art absolute inset-0 h-full w-full object-cover object-[16%_40%] xl:object-center"
           />
           <video
+            ref={videoRef}
             className="hero-art hero-art-video absolute inset-0 h-full w-full object-cover object-[16%_40%] xl:object-center"
             autoPlay
             muted
@@ -115,9 +161,14 @@ export default function HeroLogin() {
             preload="auto"
             poster="/hero/duiyun-hero-poster.webp"
             tabIndex={-1}
+            aria-hidden
           >
             <source src="/hero/duiyun-hero.mp4" type="video/mp4" />
           </video>
+
+          {/* 流雾：两团极淡的雾在亭台与水面之间缓缓漂移，让画一直「活」着 */}
+          <div className="hero-mist-a pointer-events-none absolute -left-[8%] top-[30%] h-[58%] w-[78%] rounded-full bg-[radial-gradient(closest-side,rgba(255,250,238,0.55),rgba(255,250,238,0)_72%)] blur-2xl" />
+          <div className="hero-mist-b pointer-events-none absolute left-[14%] top-[46%] h-[48%] w-[70%] rounded-full bg-[radial-gradient(closest-side,rgba(206,228,220,0.5),rgba(206,228,220,0)_72%)] blur-2xl" />
 
           {/* 暖光：像亭里灯笼映在水面上，缓缓呼吸 */}
           <div className="absolute left-[6%] top-[24%] h-[54%] w-[54%] animate-breathe rounded-full bg-[radial-gradient(closest-side,rgba(255,214,150,0.42),transparent_72%)] blur-2xl xl:left-[14%] xl:top-[22%]" />
@@ -221,9 +272,9 @@ export default function HeroLogin() {
           </motion.ul>
 
           <motion.div variants={rise} className="mt-7">
-            <GuestCta className="group inline-flex h-11 items-center gap-2 rounded-[10px] border border-[color:color-mix(in_srgb,var(--cinnabar)_45%,transparent)] bg-[color-mix(in_srgb,var(--panel-solid)_62%,transparent)] px-5 font-song text-[15px] tracking-[.14em] text-cinnabarInk shadow-[0_10px_24px_-18px_rgba(var(--shadow-rgb),.6)] backdrop-blur-[2px] transition-all hover:border-cinnabar hover:bg-accentSoft active:translate-y-[1px]">
+            <LoginCta className="group inline-flex h-11 items-center gap-2 rounded-[10px] border border-[color:color-mix(in_srgb,var(--cinnabar)_45%,transparent)] bg-[color-mix(in_srgb,var(--panel-solid)_62%,transparent)] px-5 font-song text-[15px] tracking-[.14em] text-cinnabarInk shadow-[0_10px_24px_-18px_rgba(var(--shadow-rgb),.6)] backdrop-blur-[2px] transition-all hover:border-cinnabar hover:bg-accentSoft active:translate-y-[1px]">
               免费开始对句
-            </GuestCta>
+            </LoginCta>
           </motion.div>
         </motion.div>
 

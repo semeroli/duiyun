@@ -11,15 +11,14 @@
  *   - 导航居中、当前项朱红下划线（照设计稿）；
  *   - 右上角**不再出现「登录 / 注册」**：未登录时那里只剩「主题」；
  *     已登录照样显示昵称菜单；
- *   - 未登录又没有免登录通行证时，点「对联工作台」不硬闯，
- *     直接回到页首登录卡并给出提示（duiyun:need-login 事件）。
+ *   - 未登录时，点「对联工作台」不硬闯（工作台必须注册登录后才能进），
+ *     直接回到页首登录卡、轻晃一下并给出提示（duiyun:need-login 事件）。
  */
 
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { hasGuestPass } from "@/lib/guestPass";
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from "@/lib/storage";
 import { THEMES, type ThemeId } from "@/lib/themes";
 import { useAuth } from "./AuthProvider";
@@ -74,9 +73,9 @@ export default function SiteHeader({ variant = "default" }: { variant?: "default
     setThemeOpen(false);
   };
 
-  /** 落地页上未登录且没通行证时，点「对联工作台」→ 叫出页首登录卡，别白跑一趟 */
+  /** 落地页上未登录时，点「对联工作台」→ 叫出页首登录卡，别白跑一趟 */
   const guardStudio = (e: React.MouseEvent) => {
-    if (!landing || loading || user || hasGuestPass()) return;
+    if (!landing || loading || user) return;
     e.preventDefault();
     window.dispatchEvent(new CustomEvent("duiyun:need-login"));
   };
@@ -219,13 +218,15 @@ export default function SiteHeader({ variant = "default" }: { variant?: "default
         </div>
       </div>
 
-      {/* 窄屏：导航横排一行，可横向滑动 */}
+      {/* 窄屏：导航横排一行，可横向滑动；落地页整体下移一截，离品牌行留出呼吸 */}
       <div
         className={`md:hidden ${
-          landing ? (scrolled ? "border-t border-line" : "border-t border-transparent") : "border-t border-line"
+          landing
+            ? `mt-6 ${scrolled ? "border-t border-line" : "border-t border-transparent"}`
+            : "border-t border-line"
         }`}
       >
-        <div className="flex items-center gap-1 overflow-x-auto px-4 py-1.5">
+        <div className={`flex items-center gap-1 overflow-x-auto px-4 ${landing ? "pb-2 pt-2" : "py-1.5"}`}>
           {NAV_LINKS.map((l) => {
             const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
             return (
@@ -236,8 +237,8 @@ export default function SiteHeader({ variant = "default" }: { variant?: "default
                 className={`shrink-0 rounded-md px-2.5 py-1 font-song text-[12px] transition-colors ${
                   landing
                     ? active
-                      ? "text-cinnabarInk underline decoration-cinnabar underline-offset-4"
-                      : "text-inkSoft"
+                      ? `text-cinnabarInk underline decoration-cinnabar underline-offset-4 ${scrolled ? "" : "hero-nav-ink"}`
+                      : `text-inkSoft ${scrolled ? "" : "hero-nav-ink"}`
                     : active
                       ? "bg-accentSoft text-cinnabarInk"
                       : "text-inkFaint"

@@ -3,7 +3,7 @@
  * 页面本体是客户端组件（"use client"），不能在它自己的文件里导出 metadata，
  * 所以放在这一层 layout 里。
  *
- * StudioGate：只有已登录，或在首页点过「免费开始对句 / 先不登录，直接用」的访客才看得到工作台。
+ * StudioGate：工作台必须注册并登录后才能进入；未登录一律送回首页登录卡。
  */
 import type { Metadata } from "next";
 import StudioGate from "@/components/StudioGate";
@@ -11,7 +11,7 @@ import StudioGate from "@/components/StudioGate";
 export const metadata: Metadata = {
   title: "对联工作台 · 对韵",
   description:
-    "输入上联，对出下联，并从平仄、词性、意境、典故四个维度逐层解析。首页点「免费开始对句」即可进入。",
+    "输入上联，对出下联，并从平仄、词性、意境、典故四个维度逐层解析。注册登录后即可进入工作台。",
   alternates: { canonical: "/studio" },
 };
 
