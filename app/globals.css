@@ -18,6 +18,7 @@
   --ink-faint: #7f6f5a;              /* 3.89 → 4.54 ✅（正文级说明文字得够 4.5） */
   --cinnabar: #c43d3d;
   --stoneblue: #4a6b8a;
+  --jade: #3d6a60;                    /* 页首点题小字：青绿，对宣纸 5.7 ✅ */
   --gold: #b08a3e;
   --line: rgba(44, 36, 22, 0.13);
   --line-strong: rgba(44, 36, 22, 0.28);
@@ -44,6 +45,7 @@
   --ink-faint: #926853;              /* 4.02 → 4.53 ✅ */
   --cinnabar: #c0271f;
   --stoneblue: #4a6b8a;
+  --jade: #2f6656;
   --gold: #a8761f;
   --line: rgba(150, 45, 30, 0.2);
   --line-strong: rgba(150, 45, 30, 0.38);
@@ -68,6 +70,7 @@
   --ink-faint: #9c8763;              /* 5.33 / 4.80 ✅，原本就达标，不动值 */
   --cinnabar: #d2694a;
   --stoneblue: #7e9dbb;
+  --jade: #8fc0b0;
   --gold: #d9b96a;
   --line: rgba(237, 223, 192, 0.16);
   --line-strong: rgba(237, 223, 192, 0.34);
@@ -164,6 +167,99 @@
     box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset,
       0 10px 34px -18px rgba(var(--shadow-rgb), 0.5);
     backdrop-filter: blur(6px);
+  }
+
+  /* ── 品牌方印（顶栏 / 登录卡共用，白字朱底）─────────────── */
+  .brand-seal {
+    background: linear-gradient(155deg, #cf4a45 0%, #c43d3d 46%, #a92f2d 100%);
+    color: #fff8f4;
+    box-shadow: 0 8px 16px -8px rgba(164, 44, 40, 0.75),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  }
+
+  /* ── 登录卡（首页页首 / 登录页 / 注册页共用）────────────── */
+  .login-card {
+    background: var(--panel-solid);
+    border: 1px solid color-mix(in srgb, var(--gold) 20%, var(--line));
+    border-radius: 18px;
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.85) inset,
+      0 28px 64px -30px rgba(var(--shadow-rgb), 0.42),
+      0 6px 18px -10px rgba(var(--shadow-rgb), 0.14);
+  }
+
+  [data-theme="night"] .login-card {
+    border-color: var(--line);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.05) inset,
+      0 28px 64px -30px rgba(0, 0, 0, 0.85);
+  }
+
+  /* 找回登录卡时的轻晃（点未授权的「对联工作台」触发） */
+  @keyframes login-nudge {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    22% { transform: translate3d(0, -6px, 0); }
+    48% { transform: translate3d(0, 2px, 0); }
+    72% { transform: translate3d(0, -1px, 0); }
+  }
+  .login-nudge {
+    animation: login-nudge 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+
+  /* ── 登录表单输入框（带前置图标的 52px 圆角输入）─────────── */
+  .login-input {
+    height: 52px;
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid var(--line-input);
+    background: color-mix(in srgb, var(--panel-solid) 88%, transparent);
+    padding: 0 0.95rem;
+    font-family: "LXGW WenKai", "KaiTi", "STKaiti", "Kaiti SC", "楷体", serif;
+    font-size: 14px;
+    color: var(--ink);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+  }
+  .login-input.has-icon { padding-left: 2.7rem; }
+  .login-input.has-trail { padding-right: 2.7rem; }
+  .login-input::placeholder { color: var(--ink-faint); }
+  .login-input:hover { border-color: color-mix(in srgb, var(--cinnabar) 45%, var(--line-input)); }
+  .login-input:focus,
+  .login-input:focus-visible {
+    outline: none;
+    border-color: var(--cinnabar);
+    background: var(--panel-solid);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  /* ── 页首画作：窄屏下缘渐隐进纸里，宽屏保持整幅 ────────── */
+  .hero-art-mask {
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 46%, transparent 96%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 46%, transparent 96%);
+  }
+  @media (min-width: 1280px) {
+    .hero-art-mask {
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+  }
+
+  /* ── 页首四维小标签 ─────────────────────────────────── */
+  .hero-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: color-mix(in srgb, var(--panel-solid) 72%, transparent);
+    padding: 0.4rem 0.95rem;
+    font-family: "LXGW WenKai", "KaiTi", "STKaiti", "Kaiti SC", "楷体", serif;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+    backdrop-filter: blur(2px);
+  }
+  @media (min-width: 640px) {
+    .hero-chip { padding: 0.45rem 1.05rem; font-size: 14px; }
   }
 
   /* ── 竹帘纹理（细密竖条） ─────────────────────────────── */
@@ -369,6 +465,10 @@
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+  }
+  /* 页首动图停播，改看同帧的静态海报 */
+  .hero-art-video {
+    display: none;
   }
 }
 

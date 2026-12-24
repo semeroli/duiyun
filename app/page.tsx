@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import GuestCta from "@/components/GuestCta";
+import HeroLogin from "@/components/HeroLogin";
 import LatestPosts from "@/components/LatestPosts";
 import SiteBackground from "@/components/SiteBackground";
 import SiteHeader from "@/components/SiteHeader";
@@ -7,10 +9,12 @@ import SiteHeader from "@/components/SiteHeader";
 /**
  * 落地页（首页）
  * ------------------------------------------------------------------
- * 信息层级照「大厂官网」那套来：
- *   主标题一句说清是什么 → 一句话说清凭什么 → 两个按钮分流
- *   → 上手看一眼真实效果 → 能力/体裁/数据 → 内容（博客）→ 常见问题 → 页脚
- * 但皮是国风的：宣纸底、宋体标题、朱红印章、竹帘纹。
+ * 页首 = 登录主视觉（HeroLogin）：动画水墨背景 + 主标题 + 「欢迎登录」卡片，
+ *       照设计稿做成一屏；右上角不再有单独的「登录 / 注册」按钮。
+ * 下面依次：真实效果示范 → 能力 → 体裁 → 数据 → 博客 → 常见问题 → 收尾入口。
+ *
+ * 进工作台的两条路：① 在页首登录卡登录 / 注册；② 点页首或收尾的「免费开始对句」
+ * （免注册，写一张 7 天有效的本地通行证）。其余入口未登录会被 StudioGate 送回页首。
  *
  * 这个页面**刻意做成纯静态**（不读数据库）：
  *   ① 首页是被人和搜索引擎打得最多的一页，静态 = 快 = 收录好；
@@ -19,9 +23,9 @@ import SiteHeader from "@/components/SiteHeader";
  */
 
 export const metadata: Metadata = {
-  title: "对韵 · 智能对联生成器｜一句话对出下联，四维解析平仄词性意境典故",
+  title: "对韵 · 智能对联生成器｜写好一句上联，剩下的交给对韵",
   description:
-    "输入上联，AI 对出下联，并从平仄、词性、意境、典故四个维度逐层解析。免登录开箱即用，内置 89 副名联与 1555 条对仗词表，是创作工具，也是讲对联的教具。",
+    "输入上联，为你对出下联，并从平仄、词性、意境、典故四个维度逐层解析。点「免费开始对句」免注册即可进入工作台，登录后收藏与历史云端同步。内置名联与对仗词表，是创作工具，也是讲对联的教具。",
   alternates: { canonical: "/" },
 };
 
@@ -61,7 +65,7 @@ const STATS = [
 const FAQ = [
   {
     q: "要注册才能用吗？",
-    a: "不用。对联工具任何时候打开就能用，注册只多出两件事：收藏存在云端（换设备还在），以及能在博客文章下面留言。这条底线不会改。",
+    a: "不用注册。在首页点「免费开始对句」，或登录卡底部的「先不登录，直接用」，就能进工作台，工具功能全部开放。注册登录只多两件事：收藏与生成历史存到云端（换设备还在），以及能在博客文章下面留言。",
   },
   {
     q: "为什么有时候给的是现成句子，有时候是 AI 写的？",
@@ -105,49 +109,14 @@ export default function LandingPage() {
       />
 
       <div className="relative z-10">
-        <SiteHeader />
+        <SiteHeader variant="landing" />
 
         <main>
-          {/* ── 主视觉 ───────────────────────────────── */}
-          <section className="mx-auto max-w-6xl px-4 pb-6 pt-12 text-center md:px-6 md:pt-20">
-            <div className="mb-5 flex items-center justify-center gap-3">
-              <span className="h-[1px] w-8 bg-lineStrong" />
-              <span className="font-song text-[12px] tracking-[.45em] text-inkFaint">对韵</span>
-              <span className="h-[1px] w-8 bg-lineStrong" />
-            </div>
+          {/* ── 主视觉：登录界面 + 动画水墨背景（照设计稿）── */}
+          <HeroLogin />
 
-            <h1 className="mx-auto max-w-3xl font-song text-[34px] leading-[1.25] tracking-[.06em] text-ink text-balance md:text-[56px] md:leading-[1.18]">
-              写好一句上联，
-              <br className="hidden md:block" />
-              <span className="text-cinnabar">剩下的交给对韵</span>
-            </h1>
-
-            <p className="mx-auto mt-6 max-w-2xl text-[14px] leading-[1.95] text-inkSoft md:text-[16px]">
-              输入上联，为你对出下联，并从
-              <span className="mx-0.5 text-cinnabar">平仄</span>、
-              <span className="mx-0.5 text-cinnabar">词性</span>、
-              <span className="mx-0.5 text-cinnabar">意境</span>、
-              <span className="mx-0.5 text-cinnabar">典故</span>
-              四个维度逐层拆开讲。既是创作工具，也是讲对联的教具。
-            </p>
-
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Link
-                href="/studio"
-                className="inline-flex h-12 items-center justify-center rounded-md border border-transparent bg-cinnabar px-7 font-song text-base tracking-wider text-white shadow-seal transition-all hover:brightness-110 hover:shadow-lift active:translate-y-[1px]"
-              >
-                免费开始对句
-              </Link>
-              <Link
-                href="/blog"
-                className="inline-flex h-12 items-center justify-center rounded-md border border-lineStrong bg-panelSolid/60 px-6 font-song text-base tracking-wider text-ink transition-colors hover:border-cinnabar/60 hover:bg-accentSoft active:translate-y-[1px]"
-              >
-                看对韵博客
-              </Link>
-            </div>
-            <p className="mt-3.5 text-[12px] text-inkFaint">不用注册，不用装东西，打开就写。</p>
-
-            {/* 真实效果示例（不是截图，是可读的对联本身） */}
+          {/* 真实效果示例（不是截图，是可读的对联本身） */}
+          <section className="mx-auto max-w-6xl px-4 pt-4 md:px-6 md:pt-8">
             <ExampleCard />
           </section>
 
@@ -260,12 +229,9 @@ export default function LandingPage() {
                 <p className="mx-auto mt-3 max-w-xl text-[13px] leading-[1.9] text-inkSoft">
                   不用注册，不用装东西。写下你的上联，看看能对出什么。
                 </p>
-                <Link
-                  href="/studio"
-                  className="mt-6 inline-flex h-12 items-center justify-center rounded-md border border-transparent bg-cinnabar px-7 font-song text-base tracking-wider text-white shadow-seal transition-all hover:brightness-110 hover:shadow-lift"
-                >
-                  进入对联工作台
-                </Link>
+                <GuestCta className="group mt-6 inline-flex h-12 items-center justify-center gap-2 rounded-md border border-transparent bg-cinnabar px-7 font-song text-base tracking-wider text-white shadow-seal transition-all hover:brightness-110 hover:shadow-lift active:translate-y-[1px]">
+                  免费开始对句
+                </GuestCta>
               </div>
             </div>
           </section>
@@ -313,7 +279,7 @@ function Section({
 /** 首页那张「看一眼就懂」的示范卡：内容是写死的名句，不用等接口 */
 function ExampleCard() {
   return (
-    <div className="mx-auto mt-12 max-w-3xl text-left">
+    <div className="mx-auto max-w-3xl text-left">
       <div className="paper-panel relative overflow-hidden">
         <div className="pointer-events-none absolute inset-0 bamboo-veil opacity-[.28]" />
         <div className="relative px-5 py-6 md:px-8 md:py-8">

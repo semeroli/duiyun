@@ -1,3 +1,7 @@
 # 带内容哈希的构建产物可以长期缓存（文件名变了才会重新下载）
 /_next/static/*
   Cache-Control: public,max-age=31536000,immutable
+
+# 首页页首水墨动画与海报（固定素材，7 天缓存）
+/hero/*
+  Cache-Control: public,max-age=604800

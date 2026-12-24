@@ -22,6 +22,7 @@ const config: Config = {
         inkFaint: "var(--ink-faint)",
         cinnabar: "var(--cinnabar)",
         stoneblue: "var(--stoneblue)",
+        jade: "var(--jade)",
         gold: "var(--gold)",
         line: "var(--line)",
         lineStrong: "var(--line-strong)",
@@ -81,6 +82,22 @@ const config: Config = {
           "35%": { opacity: "1" },
           "100%": { opacity: "0", transform: "translateY(22px) scaleY(1.3)" },
         },
+        /* 首页页首：柳叶飘落（时长/横向漂移/旋转由元素上的 CSS 变量控制） */
+        "leaf-fall": {
+          "0%": { transform: "translate3d(0, -8vh, 0) rotate(0deg)", opacity: "0" },
+          "10%": { opacity: "var(--leaf-opacity, .5)" },
+          "82%": { opacity: "var(--leaf-opacity, .5)" },
+          "100%": {
+            transform:
+              "translate3d(var(--leaf-drift, 48px), 104vh, 0) rotate(var(--leaf-spin, 200deg))",
+            opacity: "0",
+          },
+        },
+        /* 首页页首：暖光缓缓呼吸，给静态的纸面一点活气 */
+        breathe: {
+          "0%, 100%": { opacity: ".32", transform: "scale(1)" },
+          "50%": { opacity: ".6", transform: "scale(1.07)" },
+        },
       },
       animation: {
         drift: "drift 46s ease-in-out infinite",
@@ -89,6 +106,8 @@ const config: Config = {
         "seal-press": "seal-press .55s cubic-bezier(.2,1.5,.4,1) both",
         grind: "grind 1.5s ease-in-out infinite",
         "ink-drop": "ink-drop 1.5s ease-in infinite",
+        "leaf-fall": "leaf-fall var(--leaf-duration, 15s) linear infinite",
+        breathe: "breathe 7s ease-in-out infinite",
       },
     },
   },

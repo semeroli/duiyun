@@ -1,0 +1,239 @@
+"use client";
+
+/**
+ * 落地页页首 · 登录主视觉
+ * ------------------------------------------------------------------
+ * 版式照设计稿：左侧水墨动画背景（亭台柳影、灯影水波）→ 中间主标题与四维说明
+ * → 右侧「欢迎登录」卡片。宽屏一屏装下；窄屏依次堆叠（画作收成页首一条，
+ * 文案在下，登录卡在最下面）。
+ *
+ * 动画分两层，都是「可关」的：
+ *   ① 主背景——一段 4 秒无缝循环的水墨短片（public/hero/duiyun-hero.mp4，
+ *      1600×900，约 0.75 MB，首尾交叉淡化所以看不出接缝）；
+ *      系统开了「减少动态效果」时停播，只留同帧海报。
+ *   ② CSS 微动效——暖光呼吸 + 几片柳叶飘落，压在画作左侧，不挡字。
+ *
+ * 登录卡就是 AuthForm（与 /login、/register 同一份代码），
+ * 底部「先不登录，直接用」写通行证后进工作台，保留免注册底线。
+ */
+
+import { motion, useReducedMotion, type Variants } from "framer-motion";
+import { useEffect, useState, type CSSProperties } from "react";
+import AuthForm from "./AuthForm";
+import GuestCta from "./GuestCta";
+
+const CHIPS = ["平仄", "词性", "意境", "典故"];
+
+/** 飘落的柳叶：left 落在画作一侧，颜色取自画里的柳绿与枫红 */
+const LEAVES: { left: string; delay: number; dur: number; drift: number; spin: number; size: number; color: string; op: number }[] = [
+  { left: "4%", delay: -2, dur: 16, drift: 58, spin: 220, size: 15, color: "#7f9c6c", op: 0.5 },
+  { left: "11%", delay: -9, dur: 19, drift: -44, spin: -200, size: 12, color: "#c2564a", op: 0.42 },
+  { left: "17%", delay: -5.5, dur: 15, drift: 52, spin: 240, size: 14, color: "#8fa777", op: 0.46 },
+  { left: "23%", delay: -14, dur: 21, drift: -36, spin: -180, size: 11, color: "#6d8b62", op: 0.42 },
+  { left: "29%", delay: -7.5, dur: 17, drift: 46, spin: 190, size: 13, color: "#b8473c", op: 0.36 },
+  { left: "34%", delay: -11.5, dur: 20, drift: -30, spin: -220, size: 12, color: "#7f9c6c", op: 0.36 },
+];
+
+const EASE: [number, number, number, number] = [0.22, 0.8, 0.3, 1];
+
+const container: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.09, delayChildren: 0.06 } },
+};
+const rise: Variants = {
+  hidden: { opacity: 0, y: 18 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.65, ease: EASE } },
+};
+
+const GATE_NOTICE = "请先登录，或点「免费开始对句」直接进入工作台";
+
+/** 竖排题句：墨色略淡，带一圈纸色柔光，压在柳条上也认得出字 */
+const COUPLET_INK: CSSProperties = {
+  fontFamily: '"LXGW WenKai", KaiTi, "STKaiti", serif',
+  letterSpacing: "0.26em",
+  color: "color-mix(in srgb, var(--ink) 66%, transparent)",
+  textShadow: "0 0 14px var(--bg), 0 0 6px var(--bg), 0 0 2px var(--bg)",
+};
+
+export default function HeroLogin() {
+  const reduce = useReducedMotion();
+  const [notice, setNotice] = useState("");
+  const [nudge, setNudge] = useState(false);
+
+  useEffect(() => {
+    // 从 /studio 被闸门送回来时带 ?gate=studio：给一句解释，顺手把参数从地址栏擦掉
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("gate") === "studio") {
+      setNotice(GATE_NOTICE);
+      url.searchParams.delete("gate");
+      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    }
+  }, []);
+
+  useEffect(() => {
+    let timer: number | undefined;
+    const onNeed = () => {
+      setNotice(GATE_NOTICE);
+      setNudge(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setNudge(false), 720);
+      document.getElementById("login")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+    window.addEventListener("duiyun:need-login", onNeed);
+    return () => {
+      window.removeEventListener("duiyun:need-login", onNeed);
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  return (
+    <section
+      aria-label="对韵 · 写好一句上联，剩下的交给对韵"
+      className="relative isolate overflow-hidden xl:min-h-[100svh]"
+    >
+      {/* ── ① 动画背景 ─────────────────────────────────── */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-[300px] overflow-hidden sm:h-[370px] md:h-[440px] xl:inset-0 xl:h-auto"
+      >
+        {/* 画作层：窄屏下缘渐隐进纸里（.hero-art-mask），宽屏保持整幅 */}
+        <div className="hero-art-mask absolute inset-0">
+          {/* 静态海报：视频加载前 / 加载失败 / 减少动效时都在这一层 */}
+          <img
+            src="/hero/duiyun-hero-poster.webp"
+            alt=""
+            fetchPriority="high"
+            decoding="async"
+            className="hero-art absolute inset-0 h-full w-full object-cover object-[16%_40%] xl:object-center"
+          />
+          <video
+            className="hero-art hero-art-video absolute inset-0 h-full w-full object-cover object-[16%_40%] xl:object-center"
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            poster="/hero/duiyun-hero-poster.webp"
+            tabIndex={-1}
+          >
+            <source src="/hero/duiyun-hero.mp4" type="video/mp4" />
+          </video>
+
+          {/* 暖光：像亭里灯笼映在水面上，缓缓呼吸 */}
+          <div className="absolute left-[6%] top-[24%] h-[54%] w-[54%] animate-breathe rounded-full bg-[radial-gradient(closest-side,rgba(255,214,150,0.42),transparent_72%)] blur-2xl xl:left-[14%] xl:top-[22%]" />
+
+          {/* 柳叶飘落 */}
+          <div className="absolute inset-0 hidden md:block">
+            {LEAVES.map((l, i) => (
+              <span
+                key={i}
+                className="absolute top-[-6%] animate-leaf-fall will-change-transform"
+                style={
+                  {
+                    left: l.left,
+                    fontSize: `${l.size}px`,
+                    color: l.color,
+                    opacity: 0,
+                    animationDelay: `${l.delay}s`,
+                    "--leaf-duration": `${l.dur}s`,
+                    "--leaf-drift": `${l.drift}px`,
+                    "--leaf-spin": `${l.spin}deg`,
+                    "--leaf-opacity": l.op,
+                  } as CSSProperties
+                }
+              >
+                <svg viewBox="0 0 24 12" width="1em" height="1em">
+                  <path d="M1 6C6 1.2 14 .6 23 6c-9 5.4-17 4.8-22 0Z" fill="currentColor" />
+                </svg>
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* 窄屏：顶部轻压一点纸色，压住画作最亮处，顶栏的字更稳 */}
+        <div className="absolute inset-x-0 top-0 h-28 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--bg)_62%,transparent),transparent)] xl:hidden" />
+
+        {/* 宽屏：右侧渐渐融进宣纸底，把位置让给标题与登录卡 */}
+        <div className="absolute inset-0 hidden bg-[linear-gradient(90deg,transparent_0%,transparent_26%,color-mix(in_srgb,var(--bg)_16%,transparent)_36%,color-mix(in_srgb,var(--bg)_72%,transparent)_52%,var(--bg)_66%)] xl:block" />
+        <div className="absolute inset-x-0 bottom-0 hidden h-36 bg-[linear-gradient(180deg,transparent,var(--bg))] xl:block" />
+      </div>
+
+      {/* ── 竖排题句「云对雨 / 雪对风」：只在宽屏、压在画作与标题之间 ── */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute left-[32%] top-[16%] z-[2] hidden select-none items-start gap-1.5 xl:flex"
+      >
+        <div className="flex flex-col items-center gap-3">
+          <span className="text-[21px] leading-none [writing-mode:vertical-rl]" style={COUPLET_INK}>
+            雪对风
+          </span>
+          <span className="seal-face inline-flex h-8 w-8 rotate-[-4deg] items-center justify-center rounded-[5px] font-song text-[12px] leading-[1.15]">
+            对
+            <br />
+            韵
+          </span>
+        </div>
+        <span className="pt-7 text-[21px] leading-none [writing-mode:vertical-rl]" style={COUPLET_INK}>
+          云对雨
+        </span>
+      </div>
+
+      {/* ── ② 内容 ─────────────────────────────────────── */}
+      <div className="relative z-10 mx-auto flex w-full max-w-[1800px] flex-col px-5 pb-12 pt-[218px] sm:px-8 sm:pt-[282px] md:pt-[348px] xl:min-h-[100svh] xl:flex-row xl:items-center xl:gap-6 xl:px-10 xl:pb-12 xl:pt-[104px] min-[1440px]:gap-10 min-[1440px]:px-12">
+        <motion.div
+          variants={container}
+          initial={reduce ? false : "hidden"}
+          animate="show"
+          className="max-w-[640px] xl:max-w-none xl:flex-1 xl:pl-[min(36vw,640px)]"
+        >
+          <motion.p
+            variants={rise}
+            className="flex items-center gap-3 font-song text-[11px] font-medium tracking-[.24em] text-jade sm:text-[12px] xl:text-[13px]"
+          >
+            <span aria-hidden className="h-px w-7 bg-current opacity-70" />
+            AI COUPLET STUDIO · 智能对联生成
+          </motion.p>
+
+          <motion.h1
+            variants={rise}
+            className="mt-4 font-song text-[34px] font-bold leading-[1.22] tracking-[.02em] text-ink sm:text-[46px] md:text-[56px] xl:text-[clamp(40px,3.38vw,68px)] xl:leading-[1.24]"
+          >
+            写好一句上联，
+            <br />
+            剩下的交给<span className="text-cinnabar">对韵</span>
+          </motion.h1>
+
+          <motion.p
+            variants={rise}
+            className="mt-5 max-w-[26em] font-kai text-[14px] leading-[2.05] tracking-[.03em] text-inkSoft sm:text-[15px] md:text-[17px] xl:text-[clamp(15px,1vw,19px)]"
+          >
+            输入上联，为你对出下联，并从平仄、词性、
+            <span className="whitespace-nowrap">意境、典故</span>四个维度逐层拆开讲。
+          </motion.p>
+
+          <motion.ul variants={rise} className="mt-6 flex flex-wrap items-center gap-2 sm:gap-2.5">
+            {CHIPS.map((c) => (
+              <li key={c} className="hero-chip">
+                <span aria-hidden className="h-[5px] w-[5px] rounded-full bg-cinnabar" />
+                {c}
+              </li>
+            ))}
+          </motion.ul>
+
+          <motion.div variants={rise} className="mt-7">
+            <GuestCta className="group inline-flex h-11 items-center gap-2 rounded-[10px] border border-[color:color-mix(in_srgb,var(--cinnabar)_45%,transparent)] bg-[color-mix(in_srgb,var(--panel-solid)_62%,transparent)] px-5 font-song text-[15px] tracking-[.14em] text-cinnabarInk shadow-[0_10px_24px_-18px_rgba(var(--shadow-rgb),.6)] backdrop-blur-[2px] transition-all hover:border-cinnabar hover:bg-accentSoft active:translate-y-[1px]">
+              免费开始对句
+            </GuestCta>
+          </motion.div>
+        </motion.div>
+
+        {/* 登录卡 */}
+        <div className="relative mx-auto mt-9 w-full max-w-[420px] xl:mx-0 xl:mt-0 xl:w-[360px] xl:shrink-0 min-[1440px]:w-[384px] min-[1600px]:w-[420px] min-[1800px]:w-[460px]">
+          <div id="login" className={`scroll-mt-28 rounded-[18px] ${nudge ? "login-nudge" : ""}`}>
+            <AuthForm mode="login" notice={notice} />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

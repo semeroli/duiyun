@@ -15,7 +15,14 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "./AuthProvider";
 
-export default function UserMenu({ compact = false }: { compact?: boolean }) {
+export default function UserMenu({
+  compact = false,
+  hideGuest = false,
+}: {
+  compact?: boolean;
+  /** 已登录才显示；未登录时什么都不渲染（落地页页首用 —— 登录入口在页首登录卡里） */
+  hideGuest?: boolean;
+}) {
   const { user, loading, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -39,11 +46,13 @@ export default function UserMenu({ compact = false }: { compact?: boolean }) {
   }, [open]);
 
   if (loading) {
+    if (hideGuest) return null;
     // 占位块，避免「先闪一下未登录再跳成昵称」
     return <span className="h-8 w-16 animate-pulse rounded-md bg-accentSoft" aria-hidden />;
   }
 
   if (!user) {
+    if (hideGuest) return null;
     return (
       <div className="flex items-center gap-1.5">
         <Link
