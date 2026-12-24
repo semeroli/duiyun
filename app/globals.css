@@ -269,7 +269,7 @@
 
   /* 窄屏落地页顶栏在画作上：给文字一圈纸色柔光，压住背后深色柳条 */
   .hero-nav-ink {
-    text-shadow: 0 0 2px var(--bg), 0 0 8px var(--bg), 0 1px 0 var(--bg), 0 -1px 0 var(--bg);
+    text-shadow: 0 0 1px var(--bg), 0 0 2px var(--bg), 0 0 6px var(--bg), 0 0 12px var(--bg);
   }
 
   /* ── 页首四维小标签 ─────────────────────────────────── */

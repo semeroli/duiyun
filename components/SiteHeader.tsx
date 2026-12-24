@@ -234,7 +234,7 @@ export default function SiteHeader({ variant = "default" }: { variant?: "default
                 key={l.href}
                 href={l.href}
                 onClick={l.href === "/studio" ? guardStudio : undefined}
-                className={`shrink-0 rounded-md px-2.5 py-1 font-song text-[12px] transition-colors ${
+                className={`shrink-0 rounded-md px-2.5 py-1 font-song text-[12px] font-medium transition-colors ${
                   landing
                     ? active
                       ? `text-cinnabarInk underline decoration-cinnabar underline-offset-4 ${scrolled ? "" : "hero-nav-ink"}`
