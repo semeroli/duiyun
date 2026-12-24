@@ -1,8 +1,8 @@
 /**
- * AI 适配层（服务端专用）
+ * 模型适配层（服务端专用）
  * ------------------------------------------------------------------
- * 只要对方提供「OpenAI 兼容」的 /chat/completions 即可，因此
- * DeepSeek / 通义千问 / 智谱 / 魔搭 / OpenAI 都能直接接。
+ * 只要对方提供兼容主流大模型的 /chat/completions 接口即可，因此
+ * DeepSeek / 通义千问 / 智谱 / 魔搭 等都能直接接。
  *
  * 配置来源与优先级（从高到低）：
  *   1. 运行期环境变量 —— Cloudflare 上由 `wrangler.jsonc` 的 `vars` 段下发
@@ -370,12 +370,12 @@ function describeFailure(content: string, reasoning: string, data: unknown, rawT
   if (o && typeof o === "object" && !("choices" in o) && ("message" in o || "code" in o)) {
     const code = String((o as { code?: unknown }).code ?? "-");
     const msg = String((o as { message?: unknown }).message ?? "").slice(0, 150);
-    return `AI 平台返回错误信封：code=${code} message=${msg}`;
+    return `模型平台返回错误信封：code=${code} message=${msg}`;
   }
   const ch0 = (o as { choices?: unknown[] })?.choices?.[0] as Record<string, unknown> | undefined;
   const finish = ch0 ? String(ch0.finish_reason ?? "未提供") : "响应里没有 choices";
   return (
-    `AI 没有产出可解析的正文（finish_reason=${finish}，正文长度=${content.length}，` +
+    `模型没有产出可解析的正文（finish_reason=${finish}，正文长度=${content.length}，` +
     `思考字段长度=${reasoning.length}；原文开头：${rawText.replace(/\s+/g, " ").slice(0, 150)}）`
   );
 }
@@ -405,30 +405,30 @@ export async function generateWithAi(
   } catch (e) {
     const err = e as { name?: string; message?: string };
     if (err?.name === "AbortError") {
-      throw new Error(`AI 响应超时（${Math.round(cfg.timeoutMs / 1000)} 秒未返回）`);
+      throw new Error(`模型响应超时（${Math.round(cfg.timeoutMs / 1000)} 秒未返回）`);
     }
-    throw new Error(`连接 AI 服务失败：${err?.message ?? "未知网络错误"}`);
+    throw new Error(`连接模型服务失败：${err?.message ?? "未知网络错误"}`);
   }
-  if (!res) throw new Error("AI 服务没有任何响应");
+  if (!res) throw new Error("模型服务没有任何响应");
 
   const text = await res.text();
 
   if (!res.ok) {
     const brief = text.replace(/\s+/g, " ").slice(0, 200);
     if (res.status === 401 || res.status === 403) {
-      throw new Error(`AI 鉴权失败（HTTP ${res.status}）：请检查 AI_API_KEY 是否正确、是否已完成账号验证`);
+      throw new Error(`模型服务鉴权失败（HTTP ${res.status}）：请检查 AI_API_KEY 是否正确、是否已完成账号验证`);
     }
     if (res.status === 429) {
-      throw new Error("AI 平台限流（HTTP 429）：当前免费额度可能已用尽，稍后再试或更换模型");
+      throw new Error("模型平台限流（HTTP 429）：当前免费额度可能已用尽，稍后再试或更换模型");
     }
-    throw new Error(`AI 返回错误 HTTP ${res.status}：${brief}`);
+    throw new Error(`模型服务返回错误 HTTP ${res.status}：${brief}`);
   }
 
   let data: unknown;
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error(`AI 返回的不是 JSON（正文开头：${text.slice(0, 80)}）`);
+    throw new Error(`模型服务返回的不是 JSON（正文开头：${text.slice(0, 80)}）`);
   }
 
   const content = pickContent(data);
@@ -452,7 +452,7 @@ export async function generateWithAi(
 
   const candidates = normalizeCandidates(parsed, onlyHanzi(upper).length);
   if (!candidates.length) {
-    throw new Error("AI 没有给出字数合规的下联（可能是模型未能守住所要求的字数）");
+    throw new Error("模型没有给出字数合规的下联（可能是模型未能守住所要求的字数）");
   }
   return candidates;
 }

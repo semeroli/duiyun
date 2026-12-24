@@ -71,3 +71,25 @@ export function EyeOffIcon(props: IconProps) {
     </Svg>
   );
 }
+
+/** 背景音乐：音符（开）/ 带斜线（关） */
+export function MusicIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M9 18V6.5l10-2v11.5" />
+      <circle cx="6.6" cy="18" r="2.4" />
+      <circle cx="16.6" cy="16" r="2.4" />
+    </Svg>
+  );
+}
+
+export function MusicOffIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M9 18V6.5l10-2v11.5" />
+      <circle cx="6.6" cy="18" r="2.4" />
+      <circle cx="16.6" cy="16" r="2.4" />
+      <path d="M3.8 3.8l16.4 16.4" />
+    </Svg>
+  );
+}

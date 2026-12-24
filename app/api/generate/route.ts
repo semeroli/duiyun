@@ -1,11 +1,11 @@
 /**
- * POST /api/generate  对句生成（AI 优先，失败自动降级到本地引擎）
- * GET  /api/generate  运行时自检：当前是 AI 还是本地引擎、模型名、Key 指纹
+ * POST /api/generate  对句生成（在线模型优先，失败自动降级到本地引擎）
+ * GET  /api/generate  运行时自检：当前是在线模型还是本地引擎、模型名、Key 指纹
  * ------------------------------------------------------------------
  * 关键设计：
- *   - AI 失败**不报错给用户**，而是带着 fallbackReason 降级到本地引擎，
+ *   - 模型调用失败**不报错给用户**，而是带着 fallbackReason 降级到本地引擎，
  *     保证这个工具任何时候点下去都有东西出来（老师上课时最怕白屏）。
- *   - AI 给的下联字数若与上联不符，直接丢弃（见 lib/ai.ts 的 normalizeCandidates）。
+ *   - 模型给的下联字数若与上联不符，直接丢弃（见 lib/ai.ts 的 normalizeCandidates）。
  *   - 平仄永远由本地算法覆盖，避免模型算错还理直气壮。
  */
 
@@ -39,14 +39,14 @@ export const dynamic = "force-dynamic";
 
 const KINDS: CoupletKind[] = ["classic", "homophone", "modern"];
 
-/* ── 防刷参数（只保护「AI 调用额度」，与工具可用性无关）─────────────────
+/* ── 防刷参数（只保护「模型调用额度」，与工具可用性无关）─────────────────
  *
  * 定这两个数字的唯一难点是**教室场景**：一个班几十台电脑共用一个出口 IP，
  * 在服务器看来就是「同一个 IP 连点几十次」。所以单 IP 阈值必须给得宽，
  * 真实的人手点不可能碰到；真正拦脚本的是下面的 Turnstile。
  *
- *   AI_PER_IP_LIMIT   单 IP 10 分钟内的 AI 调用上限
- *   AI_GLOBAL_LIMIT   全站 1 小时内的 AI 调用上限（兜底，防「换 IP 分布式刷」）
+ *   AI_PER_IP_LIMIT   单 IP 10 分钟内的模型调用上限
+ *   AI_GLOBAL_LIMIT   全站 1 小时内的模型调用上限（兜底，防「换 IP 分布式刷」）
  *
  * 两道关卡的都是「额度」，过不去只是降级成内置语料 —— 用户照样出下联，
  * 不会看到报错，也不会白屏。
@@ -240,7 +240,7 @@ export async function POST(req: Request) {
       ok: candidates.length > 0,
       error: candidates.length
         ? undefined
-        : "本地句库里找不到同字数、平仄相对的句子，请换个上联或配置 AI Key",
+        : "本地句库里找不到同字数、平仄相对的句子，请换个上联或接入在线模型",
       engine: "local",
       fallbackReason,
       candidates,
@@ -249,14 +249,14 @@ export async function POST(req: Request) {
   };
 
   if (!isAiConfigured(cfg)) {
-    // 常驻的小字已经说明「未配置 AI Key」，这里只补一句机制说明，别重复啰嗦
+    // 常驻的小字已经说明「未接入在线模型」，这里只补一句机制说明，别重复啰嗦
     return NextResponse.json(
-      localResponse(`未配置 ${providerId} 的 AI Key，已用内置语料 + 集句生成`)
+      localResponse(`未接入 ${providerId} 模型服务，已用内置语料 + 集句生成`)
     );
   }
 
   /* ── 三道闸：单 IP 限流 → 人机验证 → 全站总闸 ─────────────────────
-   * 只有走到这里（即真的要花 AI 额度）才拦；本机引擎不设任何门槛。
+   * 只有走到这里（即真的要花模型额度）才拦；本机引擎不设任何门槛。
    * 任何一道没过都**降级到内置语料并说明原因**，不返回错误码 ——
    * 老师的课堂上最忌讳「点了按钮弹红字」。
    */
@@ -264,7 +264,7 @@ export async function POST(req: Request) {
 
   if (await overRateLimit(`generate:ip:${ip}`, AI_PER_IP_LIMIT, AI_RATE_WINDOW_MS)) {
     return NextResponse.json(
-      localResponse("这台设备的生成请求太频繁，先用内置语料给您对一联；过一会儿再点就恢复 AI")
+      localResponse("这台设备的生成请求太频繁，先用内置语料给您对一联；过一会儿再点就恢复模型生成")
     );
   }
 
@@ -280,7 +280,7 @@ export async function POST(req: Request) {
 
   if (await overRateLimit("generate:global", AI_GLOBAL_LIMIT, AI_GLOBAL_WINDOW_MS)) {
     return NextResponse.json(
-      localResponse("全站 AI 用量刚触到保护上限，先用内置语料给您对一联；下一时段自动恢复")
+      localResponse("全站模型用量刚触到保护上限，先用内置语料给您对一联；下一时段自动恢复")
     );
   }
 
@@ -297,7 +297,7 @@ export async function POST(req: Request) {
         conception: r.conception,
         allusion: r.allusion,
       }),
-      note: r.note || `AI 生成 · ${KIND_META[kind].label}`,
+      note: r.note || `模型生成 · ${KIND_META[kind].label}`,
       homophone: r.homophone && r.homophone.trim() ? r.homophone : undefined,
     }));
 
@@ -315,7 +315,7 @@ export async function POST(req: Request) {
       candidates.push(c);
     }
 
-    // AI 只给了 1~2 条（或被库内原句挤掉）时，用本地引擎补足到 count，
+    // 模型只给了 1~2 条（或被库内原句挤掉）时，用本地引擎补足到 count，
     // 保证「换一换」有内容可翻
     if (candidates.length < count) {
       for (const c of generateLocal(upper, kind, count, seed + candidates.length)) {
@@ -336,6 +336,6 @@ export async function POST(req: Request) {
     } satisfies GenerateResponse);
   } catch (e) {
     const reason = e instanceof Error ? e.message : "未知错误";
-    return NextResponse.json(localResponse(`AI 调用失败，已自动降级：${reason}`));
+    return NextResponse.json(localResponse(`模型服务调用失败，已自动降级：${reason}`));
   }
 }

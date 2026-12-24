@@ -1,7 +1,7 @@
 /**
  * Cloudflare Turnstile 人机验证（服务端专用）
  * ==================================================================
- * 目的：在「AI 生成」这一步加一道真人校验，挡住脚本刷额度；
+ * 目的：在「模型生成」这一步加一道真人校验，挡住脚本刷额度；
  *       **本地引擎照旧不验证**，保证任何情况下工具都能出内容。
  *
  * 配置（两个都要有才启用，缺一个就整体跳过、行为与没有它时完全一致）：
@@ -41,7 +41,7 @@ export interface TurnstileResult {
  * 校验前端带上来的 token。
  * - 未配置密钥 → 直接放行（等价于没开这个功能）
  * - token 缺失/校验失败 → 拒绝（调用方降级到本地引擎，不白屏）
- * - 校验服务网络异常 → **fail-open 放行**（宁可少挡一次，也不让整站 AI 因 CF 抖动挂掉）
+ * - 校验服务网络异常 → **fail-open 放行**（宁可少挡一次，也不让整站模型生成因 CF 抖动挂掉）
  */
 export async function verifyTurnstile(token: string, remoteIp?: string): Promise<TurnstileResult> {
   const secret = turnstileSecretKey();

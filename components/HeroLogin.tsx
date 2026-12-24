@@ -9,11 +9,15 @@
  *
  * 动画分三层：
  *   ① 主背景——一段 4 秒无缝循环的水墨短片（public/hero/duiyun-hero.mp4，
- *      1600×900，约 0.75 MB，首尾交叉淡化所以看不出接缝）；始终播放，
+ *      1600×900，约 0.6 MB，首尾交叉淡化所以看不出接缝）；始终播放，
  *      被浏览器自动播放策略拦下时在首次交互 / 回到前台时重试。
  *   ② 镜头与流雾——视频层极慢地推拉平移，两团淡雾在亭台水面间漂移。
  *   ③ CSS 微动效——暖光呼吸 + 几片柳叶飘落，压在画作左侧，不挡字。
  *   系统开了「减少动态效果」时上面三层仍然保留（产品主视觉，否则只剩静帧）。
+ *
+ * 背景音乐：短片自带配乐（已做首尾交叉淡化循环）。浏览器不允许「带声音自动播放」，
+ * 所以默认静音、画面照播；页首左下角（手机在画作右侧）有一枚不抢眼的小开关，
+ * 点一下即开声，选择记在本地 —— 下次进来若浏览器放行就直接带声播。
  *
  * 登录卡就是 AuthForm（与 /login、/register 同一份代码）。
  * 「免费开始对句」不再直接放行：未登录时滚到登录卡、抖一下并聚焦邮箱框，
@@ -23,7 +27,11 @@
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import AuthForm from "./AuthForm";
+import { MusicIcon, MusicOffIcon } from "./icons";
 import LoginCta from "./LoginCta";
+
+/** 「背景音乐」开关的本地偏好（1 = 上次开着；下次进来尝试带声播放） */
+const SOUND_KEY = "duiyun:hero-sound:v1";
 
 const CHIPS = ["平仄", "词性", "意境", "典故"];
 
@@ -62,6 +70,7 @@ export default function HeroLogin() {
   const reduce = useReducedMotion();
   const [notice, setNotice] = useState("");
   const [nudge, setNudge] = useState(false);
+  const [soundOn, setSoundOn] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   // 自动播放兜底：muted / playsInline 直接写到 DOM 属性上；被浏览器拦下、切后台回来、
@@ -81,6 +90,24 @@ export default function HeroLogin() {
       if (!document.hidden) tryPlay();
     };
     tryPlay();
+    // 上次开过音乐：先试着直接带声播；浏览器若拦截（没有用户手势），退回静音继续播
+    let saved = false;
+    try {
+      saved = window.localStorage.getItem(SOUND_KEY) === "1";
+    } catch {
+      /* 隐私模式下 localStorage 可能不可读，忽略 */
+    }
+    if (saved) {
+      v.muted = false;
+      const p = v.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => setSoundOn(true)).catch(() => {
+          v.muted = true;
+          setSoundOn(false);
+          tryPlay();
+        });
+      }
+    }
     v.addEventListener("loadeddata", tryPlay);
     v.addEventListener("canplay", tryPlay);
     document.addEventListener("visibilitychange", onVisible);
@@ -96,6 +123,44 @@ export default function HeroLogin() {
       window.removeEventListener("keydown", tryPlay);
     };
   }, []);
+
+  /** 背景音乐开关：点一下开声 / 静音，偏好记在本地 */
+  function toggleSound() {
+    const v = videoRef.current;
+    if (!v) return;
+    let store = "0";
+    if (soundOn) {
+      v.muted = true;
+      setSoundOn(false);
+    } else {
+      v.muted = false;
+      v.volume = 1;
+      const p = v.play();
+      const ok = () => {
+        setSoundOn(true);
+        store = "1";
+        try {
+          window.localStorage.setItem(SOUND_KEY, store);
+        } catch {
+          /* 忽略 */
+        }
+      };
+      if (p && typeof p.then === "function") {
+        p.then(ok).catch(() => {
+          v.muted = true;
+          setSoundOn(false);
+        });
+        return;
+      }
+      ok();
+      return;
+    }
+    try {
+      window.localStorage.setItem(SOUND_KEY, store);
+    } catch {
+      /* 忽略 */
+    }
+  }
 
   useEffect(() => {
     // 从 /studio 被闸门送回来时带 ?gate=studio：给一句解释，顺手把参数从地址栏擦掉
@@ -163,7 +228,7 @@ export default function HeroLogin() {
             tabIndex={-1}
             aria-hidden
           >
-            <source src="/hero/duiyun-hero.mp4" type="video/mp4" />
+            <source src="/hero/duiyun-hero.mp4?v=2" type="video/mp4" />
           </video>
 
           {/* 流雾：两团极淡的雾在亭台与水面之间缓缓漂移，让画一直「活」着 */}
@@ -242,7 +307,7 @@ export default function HeroLogin() {
             className="flex items-center gap-3 font-song text-[11px] font-medium tracking-[.24em] text-jade sm:text-[12px] xl:text-[13px]"
           >
             <span aria-hidden className="h-px w-7 bg-current opacity-70" />
-            AI COUPLET STUDIO · 智能对联生成
+            COUPLET STUDIO · 智能对联生成
           </motion.p>
 
           <motion.h1
@@ -285,6 +350,27 @@ export default function HeroLogin() {
           </div>
         </div>
       </div>
+
+      {/* 背景音乐开关：不抢眼的一枚小胶囊。宽屏落在左下角水面上，手机落在画作右侧空处 */}
+      <button
+        type="button"
+        onClick={toggleSound}
+        aria-pressed={soundOn}
+        aria-label={soundOn ? "关闭背景音乐" : "开启背景音乐"}
+        title={soundOn ? "关闭背景音乐" : "开启背景音乐"}
+        className={`hero-sound absolute right-4 top-[166px] z-20 inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 backdrop-blur-md transition-all duration-300 hover:-translate-y-px active:scale-95 sm:right-8 sm:top-[200px] xl:bottom-9 xl:left-12 xl:right-auto xl:top-auto xl:h-9 xl:px-3 ${
+          soundOn
+            ? "border-[color:color-mix(in_srgb,var(--cinnabar)_55%,transparent)] bg-[color-mix(in_srgb,var(--panel-solid)_86%,transparent)] text-cinnabarInk shadow-[0_10px_24px_-16px_rgba(var(--shadow-rgb),.55)]"
+            : "border-[color:color-mix(in_srgb,var(--ink)_16%,transparent)] bg-[color-mix(in_srgb,var(--panel-solid)_56%,transparent)] text-inkSoft hover:text-ink"
+        }`}
+      >
+        {soundOn ? (
+          <MusicIcon className="h-[15px] w-[15px]" />
+        ) : (
+          <MusicOffIcon className="h-[15px] w-[15px] opacity-80" />
+        )}
+        <span className="font-song text-[12px] tracking-[.12em]">{soundOn ? "音乐已开" : "背景音乐"}</span>
+      </button>
     </section>
   );
 }

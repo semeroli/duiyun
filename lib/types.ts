@@ -90,7 +90,7 @@ export interface PosAnalysis {
 export type Harmony = "呼应" | "相衬" | "反差" | "待打磨";
 
 export interface ConceptionAnalysis {
-  /** 整体说明（AI 优先，降级为本地模板文案） */
+  /** 整体说明（在线模型优先，降级为本地模板文案） */
   summary: string;
   /** 上下联各自的意象词 */
   upperImages: string[];
@@ -131,7 +131,7 @@ export interface CoupletAnalysis {
 export type CoupletSource = "ai" | "local" | "jiju";
 
 export const SOURCE_META: Record<CoupletSource, { label: string; tone: "red" | "info" | "warn" }> = {
-  ai: { label: "AI 生成", tone: "red" },
+  ai: { label: "模型生成", tone: "red" },
   local: { label: "内置语料", tone: "info" },
   jiju: { label: "集句", tone: "warn" },
 };
@@ -148,7 +148,7 @@ export interface CoupletCandidate {
   kind: CoupletKind;
   source: CoupletSource;
   analysis: CoupletAnalysis;
-  /** 生成方的补充说明（AI 那句话 / 本地引擎的出处提示） */
+  /** 生成方的补充说明（模型那句话 / 本地引擎的出处提示） */
   note?: string;
   /** 谐音类的「谐音点」说明 */
   homophone?: string;
@@ -164,18 +164,18 @@ export interface GenerateResponse {
   error?: string;
   /** 实际使用的引擎 */
   engine: "ai" | "local";
-  /** 降级原因（engine=local 且有 key 时说明为何没走 AI） */
+  /** 降级原因（engine=local 且有 key 时说明为何没走在线模型） */
   fallbackReason?: string;
   candidates: CoupletCandidate[];
   /** 服务端毫秒耗时，便于诊断 */
   elapsedMs?: number;
-  /** 实际出下联的 AI 服务商 id（engine=ai 时） */
+  /** 实际出下联的模型服务商 id（engine=ai 时） */
   provider?: string;
   /** 实际使用的模型名（engine=ai 时） */
   model?: string;
 }
 
-/** 自检接口返回的服务商清单项（界面据此渲染「AI 模型」下拉框） */
+/** 自检接口返回的服务商清单项（界面据此渲染「生成模型」下拉框） */
 export interface ProviderInfo {
   id: string;
   label: string;

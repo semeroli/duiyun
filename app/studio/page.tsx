@@ -13,7 +13,7 @@
  * 状态编排都收在这一层，子组件只负责渲染与回调：
  *   kind        当前类型（传统 / 谐音 / 金句）
  *   upper       上联
- *   candidates  候选下联（AI 或本地引擎产出，统一结构）
+ *   candidates  候选下联（在线模型或本地引擎产出，统一结构）
  *   activeIdx   当前正在看第几个候选
  *   settings    主题 / 音效 / 学习模式（持久化在浏览器）
  *   favorites   收藏（持久化在浏览器）
@@ -76,7 +76,7 @@ export default function StudioPage() {
     providers: ProviderInfo[];
     defaultProvider: string;
   } | null>(null);
-  /** 当前选中的 AI 服务商（持久化在浏览器，下次回来还是它） */
+  /** 当前选中的模型服务商（持久化在浏览器，下次回来还是它） */
   const [activeProvider, setActiveProvider] = useState<string>("modelscope");
   /** 人机验证：Site Key 由服务端下发；token 一次性，生成完立刻换新的 */
   const [siteKey, setSiteKey] = useState("");
@@ -111,7 +111,7 @@ export default function StudioPage() {
     saveSettings(settings);
   }, [settings]);
 
-  /* ── 探一次服务端，确认是 AI 还是本地引擎 ─────────────── */
+  /* ── 探一次服务端，确认是在线模型还是本地引擎 ─────────────── */
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -387,7 +387,7 @@ export default function StudioPage() {
                   <Badge tone="neutral">正在检测引擎…</Badge>
                 ) : config.configured ? (
                   <Badge tone="good">
-                    AI 已接通
+                    模型已接通
                     {activeProviderInfo
                       ? ` · ${activeProviderInfo.label}`
                       : config.model
@@ -395,19 +395,19 @@ export default function StudioPage() {
                         : ""}
                   </Badge>
                 ) : (
-                  <Badge tone="info">未配置 AI Key · 内置语料 + 集句</Badge>
+                  <Badge tone="info">未接入在线模型 · 内置语料 + 集句</Badge>
                 )}
                 {engine?.fallbackReason && (
                   <Badge tone="warn">{engine.fallbackReason}</Badge>
                 )}
               </div>
 
-              {/* ── AI 模型切换（只有至少一家配了 Key 才出现） ── */}
+              {/* ── 生成模型切换（只有至少一家配了 Key 才出现） ── */}
               {config && config.providers.filter((p) => p.configured).length > 0 && (
                 <div className="mt-3 flex items-center justify-center gap-2">
-                  <span className="font-song text-[12px] tracking-[.2em] text-inkFaint">AI 模型</span>
+                  <span className="font-song text-[12px] tracking-[.2em] text-inkFaint">生成模型</span>
                   <select
-                    aria-label="选择 AI 模型服务商"
+                    aria-label="选择生成模型服务商"
                     value={activeProvider}
                     onChange={(e) => {
                       const v = e.target.value;
@@ -561,10 +561,10 @@ export default function StudioPage() {
               </div>
             </section>
 
-            {/* ── AI 配置说明（面向老师，默认折叠） ── */}
+            {/* ── 模型接入说明（面向老师，默认折叠） ── */}
             <details className="no-print rounded-md border border-line bg-panelSolid/50 px-4 py-3 text-[12px] leading-relaxed text-inkFaint">
               <summary className="cursor-pointer font-song text-[12px] tracking-wider text-inkSoft">
-                候选后面的「内置语料 / 集句 / AI 生成」怎么区分？怎么切换 / 接入 AI 模型
+                候选后面的「内置语料 / 集句 / 模型生成」怎么区分？怎么切换 / 接入模型
               </summary>
               <div className="mt-2.5 space-y-2">
                 <p>
@@ -578,11 +578,11 @@ export default function StudioPage() {
                   <b>平仄相对、词性相合</b>的当对句。集句是对联的正规玩法（取古人成句成对），
                   句子本身一定通顺、有出处，但<b>语义未必与你这句呼应</b>，适合当格律范本；
                   <br />
-                  <span className="text-inkSoft">③ AI 生成</span> —— 配了 Key 才有，最贴题。
+                  <span className="text-inkSoft">③ 模型生成</span> —— 配了 Key 才有，最贴题。
                 </p>
                 <p>
-                  对韵现在内置了三家「OpenAI 兼容」的 AI 服务商，界面顶部有一个
-                  <b>「AI 模型」下拉框</b>：配了哪家就出现哪家、没配的自动隐藏，
+                  对韵现在内置了三家主流大模型服务商，界面顶部有一个
+                  <b>「生成模型」下拉框</b>：配了哪家就出现哪家、没配的自动隐藏，
                   切换后立刻生效（选择记在浏览器里，下次回来还是它）：
                   <br />
                   · <span className="text-inkSoft">魔搭 ModelScope</span> —— 用环境变量

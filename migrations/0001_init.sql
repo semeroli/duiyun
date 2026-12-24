@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS favorites (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   item_key   TEXT    NOT NULL,        -- 去重键：upper|lower|kind 的 sha256
-  data       TEXT    NOT NULL,        -- 原 FavoriteItem 的 JSON（含 AI 写的解析，原样存）
+  data       TEXT    NOT NULL,        -- 原 FavoriteItem 的 JSON（含模型写的解析，原样存）
   created_at INTEGER NOT NULL,
   UNIQUE(user_id, item_key)
 );

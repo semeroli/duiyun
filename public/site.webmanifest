@@ -1,7 +1,7 @@
 {
   "name": "对韵 · 智能对联生成器",
   "short_name": "对韵",
-  "description": "面向学习与创作的中文对联辅助工具：输入上联，AI 对出下联，并从平仄、词性、意境、典故四个维度逐层解析。",
+  "description": "面向学习与创作的中文对联辅助工具：输入上联，智能对出下联，并从平仄、词性、意境、典故四个维度逐层解析。",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FAF7F2",

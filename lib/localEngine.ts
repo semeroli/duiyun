@@ -1,5 +1,5 @@
 /**
- * 本地对联引擎（无 AI Key 时的主力）
+ * 本地对联引擎（未接在线模型时的主力）
  * ------------------------------------------------------------------
  * 两级策略，按可信度从高到低：
  *
@@ -244,7 +244,7 @@ function fromJiju(upper: string, s: Sentence, kind: CoupletKind, analysis: Coupl
       `集句 · 取自「${s.from.upper}」的${s.half}句${author}。` +
       "注意：这不是你这副联的答案 —— 库里没有收录它，只能借古人成句来示范格律。" +
       "集句只核平仄与词性，不管意思；若你的上联含机关（拆字、偏旁、谐音、数字等），" +
-      "集句一律破不了机关，须配 AI Key 才谈得上真的对上。",
+      "集句一律破不了机关，须接入在线模型才谈得上真的对上。",
   };
 }
 
@@ -313,7 +313,7 @@ export function localEngineStats(): { couplets: number; lines: number; words: nu
   return { couplets: LIBRARY.length, lines: sentencePool().length, words: lexiconSize() };
 }
 
-/** 句库中最长的句子字数 —— 用户在旁边提示「超出这个长度就得靠 AI 了」 */
+/** 句库中最长的句子字数 —— 用户在旁边提示「超出这个长度就得靠在线模型了」 */
 export function maxLineLength(): number {
   return sentencePool().reduce((m, s) => Math.max(m, s.line.length), 0);
 }
@@ -321,7 +321,7 @@ export function maxLineLength(): number {
 /**
  * 只取**完全命中**的库中原句（上句或下句与用户输入一字不差）。
  *
- * 用途：配好 AI 以后，接口通常直接返回模型结果，库里这些经过校对的名联
+ * 用途：配好模型服务以后，接口通常直接返回模型结果，库里这些经过校对的名联
  * 反而被埋掉了。但名联 —— 尤其拆字联这类「机关固定、只有一种对法」的联
  * —— 库里的是权威版本，模型很可能对不上机关。所以接口会把这几条提到最前，
  * 模型结果紧随其后。只挑完全命中，近似命中不乱插（交给 generateLocal 兜底）。
